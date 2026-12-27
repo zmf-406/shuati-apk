@@ -20,13 +20,14 @@ jobs:
 
       - name: Download and verify APK
         env:
-          APK_URL: https://aka.doubaocdn.com/s/U4G64A9Liy
+          APK_URL: https://aka.doubaocdn.com/s/hVWYjYT95f
         run: |
           set -euo pipefail
           mkdir -p apk
-          curl -L --fail --retry 5 --retry-delay 3 --connect-timeout 20 -o apk/shuati-1.2.0.apk "$APK_URL"
-          echo "404da31b7d4031004955a37166a68ae133a1e450d5a821afa5f77fca96d8ce5f  apk/shuati-1.2.0.apk" | sha256sum -c -
-          ls -lh apk/shuati-1.2.0.apk
+          curl -L --fail --retry 5 --retry-delay 3 --connect-timeout 20 -o apk/shuati-1.3.0.apk "$APK_URL"
+          echo "0062211e755494f4c9cd4810b40d67917a370ed965c526c644aefd8367b70968  apk/shuati-1.3.0.apk" | sha256sum -c -
+          test "$(stat -c%s apk/shuati-1.3.0.apk)" = "10089844"
+          ls -lh apk/shuati-1.3.0.apk
 
       - name: Commit APK for jsDelivr
         run: |
@@ -34,11 +35,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B main
-          git add apk/shuati-1.2.0.apk
+          git add apk/shuati-1.3.0.apk
           if git diff --cached --quiet; then
             echo "APK already committed"
           else
-            git commit -m "Publish APK v1.2.0"
+            git commit -m "Publish APK v1.3.0"
             git push origin main
           fi
 
@@ -47,9 +48,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          NOTES="Android 安装包 v1.2.0：文档导入强制校验（题目+答案+解析覆盖率）、多题库列表、题库追加文档、题目增删改查；内置新思想习题册 198 题（单选 91 / 判断 91 / 主观 16 组）。SHA-256: 404DA31B7D4031004955A37166A68AE133A1E450D5A821AFA5F77FCA96D8CE5F"
-          if gh release view v1.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload v1.2.0 apk/shuati-1.2.0.apk --clobber --repo "$GITHUB_REPOSITORY"
+          NOTES="Android 安装包 v1.3.0：取消导入强制校验，缺答案也能先建库；缺答案题单独标记，刷题自动跳过，可后期补全；题库详情支持只看缺答案筛选。继续支持多题库、追加文档、题目增删改查；内置新思想习题册 198 题（单选 91 / 判断 91 / 主观 16 组）。SHA-256: 0062211E755494F4C9CD4810B40D67917A370ED965C526C644AEFD8367B70968"
+          if gh release view v1.3.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.3.0 apk/shuati-1.3.0.apk --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create v1.2.0 apk/shuati-1.2.0.apk --repo "$GITHUB_REPOSITORY" --title "乱序刷题 v1.2.0" --notes "$NOTES"
+            gh release create v1.3.0 apk/shuati-1.3.0.apk --repo "$GITHUB_REPOSITORY" --title "乱序刷题 v1.3.0" --notes "$NOTES"
           fi
