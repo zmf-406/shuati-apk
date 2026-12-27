@@ -12,6 +12,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -40,6 +41,7 @@ jobs:
             echo "APK already committed"
           else
             git commit -m "Publish APK v1.3.0"
+            git pull --rebase origin main
             git push origin main
           fi
 
