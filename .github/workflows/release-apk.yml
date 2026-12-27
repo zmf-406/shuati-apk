@@ -1,0 +1,54 @@
+name: Publish APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/release-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download and verify APK
+        env:
+          APK_URL: https://aka.doubaocdn.com/s/HBgBIg2S1G
+        run: |
+          set -euo pipefail
+          mkdir -p apk
+          curl -L --fail --retry 5 --retry-delay 3 --connect-timeout 20 -o apk/shuati-1.1.0.apk "$APK_URL"
+          echo "6ef62cda754cb7b00b9d33c63f1ddfebaeaaffe0ec0305b4bb903dc39d1b0324  apk/shuati-1.1.0.apk" | sha256sum -c -
+          ls -lh apk/shuati-1.1.0.apk
+
+      - name: Commit APK for jsDelivr
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B main
+          git add apk/shuati-1.1.0.apk
+          if git diff --cached --quiet; then
+            echo "APK already committed"
+          else
+            git commit -m "Publish APK v1.1.0"
+            git push origin main
+          fi
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.1.0 apk/shuati-1.1.0.apk --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create v1.1.0 apk/shuati-1.1.0.apk --repo "$GITHUB_REPOSITORY" --title "乱序刷题 v1.1.0" --notes "Android 安装包 v1.1.0 · 内置新思想习题册 198 题（单选 91 / 判断 91 / 主观 16 组）· SHA-256: 6EF62CDA754CB7B00B9D33C63F1DDFEBAEAAFFE0EC0305B4BB903DC39D1B0324"
+          fi
